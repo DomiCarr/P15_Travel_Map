@@ -1,0 +1,351 @@
+/* --- Global App Structure --- */
+.App {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+header {
+  background: #2c3e50;
+  color: white;
+  padding: 15px;
+  text-align: center;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.main-content {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* --- Sidebar & TripList --- */
+.sidebar {
+  width: 350px;
+  overflow-y: auto;
+  background: #f8f9fa;
+  border-right: 1px solid #dee2e6;
+}
+
+.trip-list h2 {
+  padding: 20px;
+  margin: 0;
+  font-size: 1.2rem;
+  color: #34495e;
+  border-bottom: 1px solid #eee;
+}
+
+.trip-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 15px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f1f1f1;
+}
+
+.trip-card:hover {
+  background-color: #ffffff;
+  box-shadow: inset 4px 0 0 #3498db;
+}
+
+/* --- Map Area --- */
+.map-area {
+  flex: 1;
+  position: relative;
+}
+
+.map-container {
+  height: 100%;
+  width: 100%;
+}
+
+.cursor-placement {
+  cursor: url('https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png') 12 41, crosshair !important;
+}
+
+/* --- Marker Rating Colors --- */
+.marker-rating-0-1 {
+  filter: hue-rotate(145deg) saturate(3) brightness(0.9);
+}
+
+.marker-rating-2 {
+  filter: hue-rotate(195deg) saturate(4) brightness(1.2);
+}
+
+.marker-rating-3 {
+  filter: hue-rotate(255deg) saturate(0.6) brightness(1.4);
+}
+
+.marker-rating-4 {
+  filter: hue-rotate(255deg) saturate(8) brightness(0.5);
+}
+
+.leaflet-marker-shadow {
+  filter: none !important;
+}
+
+/* --- Popup Styling --- */
+.popup-content h3 {
+  color: #2c3e50;
+  margin-bottom: 5px;
+}
+
+.popup-content img {
+  display: block;
+  border-radius: 4px;
+}
+
+/* --- Modal Styles --- */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.75);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2000;
+  backdrop-filter: blur(2px);
+}
+
+.modal-content {
+  background: white;
+  width: 90%;
+  max-width: 650px;
+  max-height: 90vh;
+  border-radius: 15px;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+}
+
+.close-button {
+  position: absolute;
+  top: 15px;
+  right: 20px;
+  background: white;
+  border: none;
+  font-size: 2.2rem;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 50%;
+  width: 45px;
+  height: 45px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  z-index: 10;
+}
+
+.modal-image {
+  width: 100%;
+  height: 350px;
+  object-fit: cover;
+}
+
+.modal-body {
+  padding: 30px;
+}
+
+.modal-meta {
+  color: #95a5a6;
+  font-size: 0.95rem;
+  margin: 5px 0 15px 0;
+}
+
+.modal-rating {
+  font-size: 1.6rem;
+  margin-bottom: 20px;
+}
+
+.modal-notes {
+  line-height: 1.7;
+  color: #34495e;
+  font-size: 1.05rem;
+  white-space: pre-line;
+}
+
+/* --- Interactive Elements --- */
+.admin-btn {
+  background: #34495e;
+  color: white;
+  border: 1px solid #ecf0f1;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: opacity 0.2s;
+}
+
+.admin-btn:hover {
+  opacity: 0.9;
+}
+
+.admin-btn.logout {
+  background: #c0392b;
+}
+
+.delete-btn {
+  background: #e74c3c;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.delete-btn:hover {
+  background: #c0392b;
+}
+
+/* --- Forms & Inputs --- */
+.login-container {
+  position: absolute;
+  top: 70px;
+  right: 20px;
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+  z-index: 3000;
+  width: 280px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-form input {
+  padding: 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+}
+
+.login-form button {
+  background: #2c3e50;
+  color: white;
+  border: none;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+}
+
+.trip-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 10px;
+}
+
+.trip-form label {
+  font-weight: bold;
+  font-size: 0.9rem;
+  color: #34495e;
+  margin-bottom: -10px;
+}
+
+.trip-form input,
+.trip-form textarea {
+  padding: 12px;
+  border: 1px solid #dcdde1;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.save-btn {
+  background: #27ae60;
+  color: white;
+  border: none;
+  padding: 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: bold;
+  font-size: 1rem;
+  margin-top: 10px;
+}
+
+.save-btn:hover {
+  background: #219150;
+}
+
+.error-msg {
+  color: #e74c3c;
+  background: #fadbd8;
+  padding: 10px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+/* --- Star Rating Selector --- */
+.star-rating-wrapper {
+  position: relative;
+  width: 120px;
+  height: 40px;
+  margin: 10px 0;
+  display: flex;
+  align-items: center;
+  background: #fdfdfd;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 0 10px;
+}
+
+.star-rating-wrapper input[type="range"] {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.star-display {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  font-size: 1.8rem;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.detail-image-container {
+  position: relative;
+  width: 100%;
+}
+
+.step-badge {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(44, 62, 80, 0.8);
+  color: white;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-weight: bold;
+  font-size: 0.9rem;
+  backdrop-filter: blur(4px);
+}
