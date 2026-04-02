@@ -1,23 +1,30 @@
-// TripForm.js - Modal form to enter details for a new place/step
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 /**
  * TripForm component
- * Provides a UI to enter place details and select a parent Trip.
- * Automatically calculates the step order based on existing places.
- * @param {Array} trips - List of available trips to link the place to.
+ * Handles both Creation (POST) and Update (PUT) of a place.
  */
-const TripForm = ({ coords, onSubmit, onClose, trips = [] }) => {
+const TripForm = ({ coords, onSubmit, onClose, trips = [], place = null }) => {
     const [selectedTripId, setSelectedTripId] = useState('');
     const [placeName, setPlaceName] = useState('');
     const [photoUrl, setPhotoUrl] = useState('');
     const [notes, setNotes] = useState('');
     const [rating, setRating] = useState(0);
 
-    /**
-     * Helper to calculate the next step number (order)
-     */
+    const isEditMode = !!place;
+
+    // Pre-fill form if in edit mode
+    useEffect(() => {
+        if (isEditMode) {
+            setPlaceName(place.name || '');
+            setPhotoUrl(place.photo_url || '');
+            setNotes(place.notes || '');
+            setRating(place.rating || 0);
+            // Trip ID is stored but not editable as per instructions
+            if (place.trip) setSelectedTripId(place.trip.id);
+        }
+    }, [place, isEditMode]);
+
     const getNextOrder = () => {
         if (!selectedTripId) return 1;
         const currentTrip = trips.find(t => String(t.id) === String(selectedTripId));
@@ -28,47 +35,42 @@ const TripForm = ({ coords, onSubmit, onClose, trips = [] }) => {
     const handleSubmit = (e) => {
         e.preventDefault();
 
-        if (!selectedTripId) {
-            alert("Please select a Trip to attach this place to.");
-            return;
-        }
-
-        onSubmit({
+        const data = {
             name: placeName,
             photo_url: photoUrl,
             notes,
-            rating: parseInt(rating),
-            lat: coords.lat,
-            lng: coords.lng,
-            order: getNextOrder(), // Auto-incremented based on trip places
-            trip: selectedTripId  // Strapi v5 relation
-        });
+            rating: parseInt(rating)
+        };
+
+        // Only add structural data if creating a new place
+        if (!isEditMode) {
+            if (!selectedTripId) {
+                alert("Please select a Trip to attach this place to.");
+                return;
+            }
+            data.lat = coords.lat;
+            data.lng = coords.lng;
+            data.order = getNextOrder();
+            data.trip = selectedTripId;
+        }
+
+        onSubmit(data);
     };
 
-    const renderStarSlider = () => {
-        return (
-            <div className="star-rating-wrapper">
-                <input
-                    type="range"
-                    min="0"
-                    max="4"
-                    step="1"
-                    value={rating}
-                    onChange={(e) => setRating(e.target.value)}
-                />
-                <div className="star-display">
-                    {[1, 2, 3, 4].map((star) => (
-                        <span
-                            key={star}
-                            style={{ color: star <= rating ? '#f1c40f' : '#bdc3c7' }}
-                        >
-                            ★
-                        </span>
-                    ))}
-                </div>
+    const renderStarSlider = () => (
+        <div className="star-rating-wrapper">
+            <input
+                type="range" min="0" max="4" step="1"
+                value={rating}
+                onChange={(e) => setRating(e.target.value)}
+            />
+            <div className="star-display">
+                {[1, 2, 3, 4].map((star) => (
+                    <span key={star} style={{ color: star <= rating ? '#f1c40f' : '#bdc3c7' }}>★</span>
+                ))}
             </div>
-        );
-    };
+        </div>
+    );
 
     return (
         <div className="modal-overlay" onClick={onClose}>
@@ -76,27 +78,30 @@ const TripForm = ({ coords, onSubmit, onClose, trips = [] }) => {
                 <button className="close-button" onClick={onClose}>&times;</button>
 
                 <form onSubmit={handleSubmit} className="trip-form">
-                    <h2>📍 Add New Step</h2>
+                    <h2>{isEditMode ? '📝 Update Step' : '📍 Add New Step'}</h2>
 
-                    <p style={{ fontSize: '0.8rem', color: '#7f8c8d', margin: '0 0 15px 0' }}>
-                        Location: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-                    </p>
-
-                    <label>Select Trip</label>
-                    <select
-                        value={selectedTripId}
-                        onChange={(e) => setSelectedTripId(e.target.value)}
-                        required
-                        style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '5px', border: '1px solid #ddd' }}
-                    >
-                        <option value="">-- Choose a Trip --</option>
-                        {trips
-                            .sort((a, b) => a.title.localeCompare(b.title))
-                            .map(t => (
-                                <option key={t.id} value={t.id}>{t.title}</option>
-                            ))
-                        }
-                    </select>
+                    {!isEditMode && (
+                        <>
+                            <p style={{ fontSize: '0.8rem', color: '#7f8c8d', margin: '0 0 15px 0' }}>
+                                Location: {coords?.lat?.toFixed(4)}, {coords?.lng?.toFixed(4)}
+                            </p>
+                            <label>Select Trip</label>
+                            <select
+                                value={selectedTripId}
+                                onChange={(e) => setSelectedTripId(e.target.value)}
+                                required
+                                style={{ width: '100%', padding: '10px', marginBottom: '15px', borderRadius: '5px', border: '1px solid #ddd' }}
+                            >
+                                <option value="">-- Choose a Trip --</option>
+                                {trips
+                                    .sort((a, b) => a.title.localeCompare(b.title))
+                                    .map(t => (
+                                        <option key={t.id} value={t.id}>{t.title}</option>
+                                    ))
+                                }
+                            </select>
+                        </>
+                    )}
 
                     <label>Place Name</label>
                     <input
@@ -112,9 +117,11 @@ const TripForm = ({ coords, onSubmit, onClose, trips = [] }) => {
                             <label>Your Rating</label>
                             {renderStarSlider()}
                         </div>
-                        <div style={{ flex: 1, fontSize: '0.85rem', color: '#7f8c8d', textAlign: 'right' }}>
-                            Next Step: <strong>#{getNextOrder()}</strong>
-                        </div>
+                        {!isEditMode && (
+                            <div style={{ flex: 1, fontSize: '0.85rem', color: '#7f8c8d', textAlign: 'right' }}>
+                                Next Step: <strong>#{getNextOrder()}</strong>
+                            </div>
+                        )}
                     </div>
 
                     <label>Photo URL</label>
@@ -133,7 +140,9 @@ const TripForm = ({ coords, onSubmit, onClose, trips = [] }) => {
                         rows="3"
                     />
 
-                    <button type="submit" className="save-btn">Add to Trip</button>
+                    <button type="submit" className="save-btn">
+                        {isEditMode ? 'Save Changes' : 'Add to Trip'}
+                    </button>
                 </form>
             </div>
         </div>

@@ -12,6 +12,7 @@ function App() {
   const [activeCoords, setActiveCoords] = useState(null);
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [pendingCoords, setPendingCoords] = useState(null);
+  const [editingPlace, setEditingPlace] = useState(null);
   const [focusedTrip, setFocusedTrip] = useState(null);
   const [isCreationMode, setIsCreationMode] = useState(false);
   const [showTripModal, setShowTripModal] = useState(false);
@@ -101,6 +102,58 @@ function App() {
     }
   };
 
+  const handleUpdatePlace = async (updatedData) => {
+    if (!editingPlace) return;
+
+    // Strapi v5 requires documentId for PUT/DELETE routes
+    const targetId = editingPlace.documentId || editingPlace.id;
+
+    try {
+      const response = await fetch(`http://localhost:1337/api/places/${targetId}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ data: updatedData }),
+      });
+      if (response.ok) {
+        setEditingPlace(null);
+        fetchTrips();
+      } else {
+        const error = await response.json();
+        console.error("Update failed:", error);
+      }
+    } catch (err) {
+      console.error("Error updating place:", err);
+    }
+  };
+
+  const handleDeletePlace = async (place) => {
+    if (!window.confirm(`Are you sure you want to delete ${place.name}?`)) return;
+
+    // Strapi v5 requires documentId for PUT/DELETE routes
+    const targetId = place.documentId || place.id;
+
+    try {
+      const response = await fetch(`http://localhost:1337/api/places/${targetId}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        },
+      });
+      if (response.ok) {
+        setSelectedPlace(null);
+        fetchTrips();
+      } else {
+        const error = await response.json();
+        console.error("Delete failed:", error);
+      }
+    } catch (err) {
+      console.error("Error deleting place:", err);
+    }
+  };
+
   const displayedPlaces = focusedTrip
     ? (focusedTrip.places || [])
     : trips.flatMap(t => t.places || []);
@@ -127,18 +180,68 @@ function App() {
           )}
         </div>
       </header>
+
       {showLogin && !token && <Login onLoginSuccess={handleLoginSuccess} />}
+
       <div className="main-content">
         <aside className="sidebar">
-          <TripList trips={trips} focusedTripId={focusedTrip?.id} onTripClick={handleTripSelect} onPlaceClick={(place) => place.lat && setActiveCoords([place.lat, place.lng])} />
+          <TripList
+            trips={trips}
+            focusedTripId={focusedTrip?.id}
+            onTripClick={handleTripSelect}
+            onPlaceClick={(place) => place.lat && setActiveCoords([place.lat, place.lng])}
+          />
         </aside>
         <main className="map-area">
-          <MapView trips={displayedPlaces} activeCoords={activeCoords} onMarkerClick={setSelectedPlace} isAdmin={!!token} isCreationMode={isCreationMode} onMapClick={handleMapClick} isTripFocused={!!focusedTrip} />
+          <MapView
+            trips={displayedPlaces}
+            activeCoords={activeCoords}
+            onMarkerClick={setSelectedPlace}
+            isAdmin={!!token}
+            isCreationMode={isCreationMode}
+            onMapClick={handleMapClick}
+            isTripFocused={!!focusedTrip}
+          />
         </main>
       </div>
-      {selectedPlace && <TripDetail trip={selectedPlace} onClose={() => setSelectedPlace(null)} isAdmin={!!token} />}
-      {pendingCoords && <TripForm coords={pendingCoords} trips={trips} onSubmit={handleSaveNewPlace} onClose={() => setPendingCoords(null)} />}
-      {showTripModal && <NewTripForm onSubmit={handleCreateTrip} onClose={() => setShowTripModal(false)} />}
+
+      {selectedPlace && (
+        <TripDetail
+          trip={selectedPlace}
+          onClose={() => setSelectedPlace(null)}
+          isAdmin={!!token}
+          onDelete={handleDeletePlace}
+          onUpdate={(place) => {
+            setEditingPlace(place);
+            setSelectedPlace(null);
+          }}
+        />
+      )}
+
+      {pendingCoords && (
+        <TripForm
+          coords={pendingCoords}
+          trips={trips}
+          onSubmit={handleSaveNewPlace}
+          onClose={() => setPendingCoords(null)}
+        />
+      )}
+
+      {editingPlace && (
+        <TripForm
+          place={editingPlace}
+          trips={trips}
+          onSubmit={handleUpdatePlace}
+          onClose={() => setEditingPlace(null)}
+        />
+      )}
+
+      {showTripModal && (
+        <NewTripForm
+          onSubmit={handleCreateTrip}
+          onClose={() => setShowTripModal(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,44 +1,80 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 /**
- * Function to create a custom marker
- * @param {number} order - The step number
- * @param {number} rating - The rating for color
- * @param {boolean} showNumber - Whether to display the number or just a dot
+ * Icon Factory: Returns the SVG path for each rating level
  */
-const createCustomIcon = (order, rating, showNumber) => {
-    let bgColor = '#7f8c8d'; // Default Gray
-    if (rating === 2) bgColor = '#e67e22'; // Orange
-    if (rating === 3) bgColor = '#2980b9'; // Blue
-    if (rating >= 4) bgColor = '#27ae60';  // Green
+const getSmileySVG = (rating, color, size) => {
+    const paths = {
+        // Note 0: Very Sad (Frown) - Centered mouth
+        0: `<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>`,
+        // Note 1: Sad (Annoyed)
+        1: `<circle cx="12" cy="12" r="10"/><path d="M8 15h8"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>`,
+        // Note 2: Neutral (Meh)
+        2: `<circle cx="12" cy="12" r="10"/><line x1="8" y1="15" x2="16" y2="15"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>`,
+        // Note 3: Happy (Smile)
+        3: `<circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>`,
+        // Note 4: Very Happy (Laugh) - FIXED: Centered mouth and symmetric eyes
+        4: `<circle cx="12" cy="12" r="10"/><path d="M7 13s2 3 5 3 5-3 5-3"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/>`
+    };
 
-    // If showNumber is false (Global View), we make the marker smaller and empty
-    const size = showNumber ? 30 : 16;
-    const fontSize = showNumber ? '14px' : '0px';
-    const content = showNumber ? (order || '?') : '';
+    return `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24"
+             fill="${color}" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            ${paths[rating] || paths[2]}
+        </svg>
+    `;
+};
+
+/**
+ * Creates a custom marker using a Smiley SVG without numbers, but with Start/End labels
+ */
+const createCustomIcon = (rating, isTripFocused, isFirst, isLast) => {
+    let color = '#7f8c8d';
+    if (rating === 0) color = '#e74c3c';
+    if (rating === 1) color = '#e67e22';
+    if (rating === 2) color = '#f1c40f';
+    if (rating === 3) color = '#3498db';
+    if (rating === 4) color = '#27ae60';
+
+    const size = isTripFocused ? 35 : 20;
+    const smileyHtml = getSmileySVG(rating, color, size);
+
+    // Label logic for Start and End
+    let label = '';
+    if (isTripFocused) {
+        if (isFirst) label = 'Start';
+        else if (isLast) label = 'End';
+    }
+
+    const labelHtml = label ? `
+        <div style="
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.9);
+            color: #2c3e50;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            text-transform: uppercase;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+            white-space: nowrap;
+            margin-top: 4px;
+            border: 1px solid ${color};
+        ">${label}</div>
+    ` : '';
 
     return L.divIcon({
-        className: 'custom-marker',
+        className: 'custom-smiley-marker',
         html: `
-            <div style="
-                background-color: ${bgColor};
-                width: ${size}px;
-                height: ${size}px;
-                border-radius: 50%;
-                border: 2px solid white;
-                color: white;
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                font-weight: bold;
-                font-size: ${fontSize};
-                box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-                transition: all 0.3s ease;
-            ">
-                ${content}
+            <div style="position: relative; display: flex; align-items: center; justify-content: center;">
+                ${smileyHtml}
+                ${labelHtml}
             </div>
         `,
         iconSize: [size, size],
@@ -46,6 +82,17 @@ const createCustomIcon = (order, rating, showNumber) => {
         popupAnchor: [0, -(size / 2)]
     });
 };
+
+function AutoFitTripBounds({ points, isTripFocused }) {
+    const map = useMap();
+    useEffect(() => {
+        if (isTripFocused && points && points.length > 0) {
+            const bounds = L.latLngBounds(points.map(p => [p.lat, p.lng]));
+            map.fitBounds(bounds, { padding: [50, 50], maxZoom: 12, animate: true, duration: 1.5 });
+        }
+    }, [points, isTripFocused, map]);
+    return null;
+}
 
 function CursorMode({ isCreationMode }) {
     const map = useMap();
@@ -76,8 +123,10 @@ function ChangeView({ center }) {
 
 const MapView = ({ trips, activeCoords, onMarkerClick, onMapClick, isAdmin, isCreationMode, isTripFocused }) => {
 
-    // Always sort to ensure the polyline logic is correct
-    const sortedPlaces = [...trips].sort((a, b) => (a.order || 0) - (b.order || 0));
+    const sortedPlaces = useMemo(() => {
+        return [...trips].sort((a, b) => (a.order || 0) - (b.order || 0));
+    }, [trips]);
+
     const polylinePositions = sortedPlaces.map(place => [place.lat, place.lng]);
 
     const renderStars = (rating) => {
@@ -94,11 +143,11 @@ const MapView = ({ trips, activeCoords, onMarkerClick, onMapClick, isAdmin, isCr
                     attribution='&copy; CARTO'
                 />
 
+                <AutoFitTripBounds points={sortedPlaces} isTripFocused={isTripFocused} />
                 <ChangeView center={activeCoords} />
                 <CursorMode isCreationMode={isCreationMode} />
                 <MapEvents onMapClick={onMapClick} isAdmin={isAdmin} isCreationMode={isCreationMode} />
 
-                {/* Polyline active only when a trip is focused */}
                 {isTripFocused && polylinePositions.length > 1 && (
                     <Polyline
                         positions={polylinePositions}
@@ -106,35 +155,40 @@ const MapView = ({ trips, activeCoords, onMarkerClick, onMapClick, isAdmin, isCr
                     />
                 )}
 
-                {sortedPlaces.map((place) => (
-                    <Marker
-                        key={place.id}
-                        position={[place.lat, place.lng]}
-                        // Pass isTripFocused to the icon generator
-                        icon={createCustomIcon(place.order, place.rating, isTripFocused)}
-                        eventHandlers={{
-                            mouseover: (e) => e.target.openPopup(),
-                            click: () => onMarkerClick(place)
-                        }}
-                    >
-                        <Popup>
-                            <div className="popup-content" style={{ width: '160px' }}>
-                                {place.photo_url && (
-                                    <img
-                                        src={place.photo_url}
-                                        alt={place.name}
-                                        style={{ width: '100%', height: '80px', objectFit: 'cover', borderRadius: '4px', marginBottom: '5px' }}
-                                    />
-                                )}
-                                <h3 style={{ margin: '0 0 3px 0', fontSize: '0.9rem' }}>{place.name}</h3>
-                                <div style={{ marginBottom: '3px' }}>{renderStars(place.rating)}</div>
-                                <p style={{ fontSize: '0.7rem', color: '#7f8c8d', margin: 0 }}>
-                                    Step #{place.order}
-                                </p>
-                            </div>
-                        </Popup>
-                    </Marker>
-                ))}
+                {sortedPlaces.map((place, index) => {
+                    const isFirst = index === 0;
+                    const isLast = index === sortedPlaces.length - 1 && sortedPlaces.length > 1;
+
+                    return (
+                        <Marker
+                            key={place.id}
+                            position={[place.lat, place.lng]}
+                            icon={createCustomIcon(place.rating, isTripFocused, isFirst, isLast)}
+                            eventHandlers={{
+                                mouseover: (e) => e.target.openPopup(),
+                                mouseout: (e) => e.target.closePopup(),
+                                click: () => onMarkerClick(place)
+                            }}
+                        >
+                            <Popup>
+                                <div className="popup-content" style={{ width: '160px' }}>
+                                    {place.photo_url && (
+                                        <img
+                                            src={place.photo_url}
+                                            alt={place.name}
+                                            style={{ width: '100%', height: '80px', objectFit: 'cover', borderRadius: '4px', marginBottom: '5px' }}
+                                        />
+                                    )}
+                                    <h3 style={{ margin: '0 0 3px 0', fontSize: '0.9rem' }}>{place.name}</h3>
+                                    <div style={{ marginBottom: '3px' }}>{renderStars(place.rating)}</div>
+                                    <p style={{ fontSize: '0.7rem', color: '#7f8c8d', margin: 0 }}>
+                                        Step #{place.order}
+                                    </p>
+                                </div>
+                            </Popup>
+                        </Marker>
+                    );
+                })}
             </MapContainer>
         </div>
     );
